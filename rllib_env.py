@@ -1,10 +1,10 @@
-from ray.rllib.env.multi_agent_env import MultiAgentEnv
+import gymnasium as gym
 from gymnasium import spaces
 import numpy as np
 import random
 
-class RLlibSovereignSwarm(MultiAgentEnv):
-    """Ray RLlib compatible Multi-Agent Environment with Obstacles and Wind Vectors"""
+class SovereignSwarmEnv(gym.Env):
+    """Standalone Multi-Agent Environment with Obstacles and Wind Vectors (No Ray Dependency)"""
     def __init__(self, config=None):
         super().__init__()
         config = config or {}

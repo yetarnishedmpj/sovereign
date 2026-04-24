@@ -67,24 +67,56 @@ contract SovereignSwarm {
         packages[packageId].currentCarrier = initialCarrier;
     }
 
-    function executeHandoff(uint256 packageId, address agentA, address agentB) external {
+    function executeHandoff(
+        uint256 packageId, 
+        address agentA, 
+        address agentB,
+        bytes32 messageHash,
+        bytes memory sigA,
+        bytes memory sigB
+    ) external {
         Package storage pkg = packages[packageId];
         require(!pkg.delivered, "Already delivered");
         require(block.timestamp <= pkg.deadline, "Delivery deadline passed");
         require(pkg.currentCarrier == agentA, "AgentA is not the current carrier");
         
+        // Verify PoH Signatures
+        require(verifySignature(messageHash, sigA) == agentA, "Invalid Sender Signature");
+        require(verifySignature(messageHash, sigB) == agentB, "Invalid Receiver Signature");
+
         uint256 payout = (pkg.totalFee * 20) / 100;
         require(pkg.remainingFee >= payout, "Insufficient remaining fee");
 
         pkg.remainingFee -= payout;
         pkg.currentCarrier = agentB;
         
-        // Increase reputation for successful handoff
         agents[agentA].reputation += 5;
-
         payable(agentA).transfer(payout);
 
         emit HandoffExecuted(packageId, agentA, agentB, payout);
+    }
+
+    function verifySignature(bytes32 hash, bytes memory signature) public pure returns (address) {
+        bytes32 ethSignedMessageHash = getEthSignedMessageHash(hash);
+        return recoverSigner(ethSignedMessageHash, signature);
+    }
+
+    function getEthSignedMessageHash(bytes32 _messageHash) public pure returns (bytes32) {
+        return keccak256(abi.encodePacked("\x19Ethereum Signed Message:\n32", _messageHash));
+    }
+
+    function recoverSigner(bytes32 _ethSignedMessageHash, bytes memory _signature) public pure returns (address) {
+        (bytes32 r, bytes32 s, uint8 v) = splitSignature(_signature);
+        return ecrecover(_ethSignedMessageHash, v, r, s);
+    }
+
+    function splitSignature(bytes memory sig) public pure returns (bytes32 r, bytes32 s, uint8 v) {
+        require(sig.length == 65, "invalid signature length");
+        assembly {
+            r := mload(add(sig, 32))
+            s := mload(add(sig, 64))
+            v := byte(0, mload(add(sig, 96)))
+        }
     }
 
     function claimFinalReward(uint256 packageId) external {

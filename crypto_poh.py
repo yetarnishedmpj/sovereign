@@ -27,9 +27,10 @@ class CryptographicHandshake:
         sender_acct = self.agent_keys[sender_id]
         receiver_acct = self.agent_keys[receiver_id]
 
-        # Construct the message
+        # Construct the message and hash it for Solidity verification
         message_str = f"Handoff|Pkg:{package_id}|From:{sender_acct.address}|To:{receiver_acct.address}"
         encoded_msg = encode_defunct(text=message_str)
+        message_hash = Web3.keccak(text=message_str)
 
         # Receiver signs to accept
         receiver_sig = Account.sign_message(encoded_msg, private_key=receiver_acct.key)
@@ -39,15 +40,14 @@ class CryptographicHandshake:
         sender_sig = Account.sign_message(encoded_msg, private_key=sender_acct.key)
         print(f"  -> {sender_id} Signed Release: {sender_sig.signature.hex()[:20]}...")
 
-        # In a real system, these signatures are bundled and sent to the Smart Contract.
-        # The contract uses `ecrecover` to verify both parties agreed to the exact same terms.
-        print("[PoH] Handshake Complete. Payload ready for Blockchain transmission.\n")
-        
         return {
             "message": message_str,
+            "message_hash": message_hash.hex(),
             "sender_sig": sender_sig.signature.hex(),
             "receiver_sig": receiver_sig.signature.hex()
         }
+
+from web3 import Web3 # Added import
 
 if __name__ == "__main__":
     poh = CryptographicHandshake()

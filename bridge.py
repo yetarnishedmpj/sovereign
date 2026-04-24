@@ -22,15 +22,16 @@ class BlockchainBridge:
             print("Web3 connection failed. Operating in MOCK mode.")
             self.connected = False
 
-    def trigger_handoff(self, package_id, agent_a_addr, agent_b_addr):
+    def trigger_handoff(self, package_id, agent_a_addr, agent_b_addr, message_hash, sig_a, sig_b):
         if self.connected:
             print(f"Triggering on-chain handoff: {agent_a_addr} -> {agent_b_addr}")
-            # Real transaction logic would go here:
-            # tx = self.contract.functions.executeHandoff(package_id, agent_a_addr, agent_b_addr).build_transaction(...)
-            # signed_tx = self.w3.eth.account.sign_transaction(tx, PRIVATE_KEY)
-            # self.w3.eth.send_raw_transaction(signed_tx.rawTransaction)
+            # Real transaction logic:
+            # tx = self.contract.functions.executeHandoff(
+            #     package_id, agent_a_addr, agent_b_addr, message_hash, sig_a, sig_b
+            # ).build_transaction(...)
+            # ...
         else:
-            print(f"[MOCK] Blockchain call: executeHandoff({package_id}, {agent_a_addr}, {agent_b_addr})")
+            print(f"[MOCK] Blockchain call: executeHandoff({package_id}, {agent_a_addr}, {agent_b_addr}, {message_hash[:10]}..., {sig_a[:10]}..., {sig_b[:10]}...)")
 
 def main():
     env = SovereignSwarmEnv(grid_size=5, num_agents=2)
